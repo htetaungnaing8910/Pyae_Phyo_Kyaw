@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="charter">
+  <title>Pyae Phyo Kyaw — Research, Information Management &amp; GIS/RS Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <noscript>
+    <style>
+      .page-view { display: block !important; }
+      .page-pager { display: none !important; }
+    </style>
+  </noscript>
+  <style>
+    :root {
+      color-scheme: light;
+      /* 1. Charter palette & surface tokens */
+      --background: #f7f4ec;
+      --surface-container-low: #fffdf8;
+      --surface-container: #ece5d4;
+      --surface-container-high: #e3dac4;
+      --on-surface: #1c1f26;
+      --on-surface-variant: #4f5360;
+      --outline: #b08d57;
+      --outline-variant: #d9cfb8;
+      --primary: #14213d;
+      --on-primary: #f7f4ec;
+      --primary-container: #e3e6ee;
+      --on-primary-container: #14213d;
+      --secondary: #2d5a4a;
+      --tertiary: #8a6a35;
+      --error: #9b2c2c;
+      --on-error: #f7f4ec;
+      --photo-bg: #ffffff;
+      /* Data series */
+      --data-1: #14213d;
+      --data-2: #8a6a35;
+      --data-3: #2d5a4a;
+      --data-4: #5b7aa0;
+      --data-context: #c2bba9;
+      /* Typography */
+      --font-headline: 'Libre Caslon Text', serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Inter', sans-serif;
+      /* Shape: squared 2px corners throughout */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.125rem;
+      --rounded-full: 0.125rem;
+      /* Style effects */
+      --brass-rule: 2px solid var(--outline);
+      --brass-band-border: 3px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --leaf-underline: 0 1px 0 var(--outline-variant);
+      /* Derived mixes (kept in :root so no inline color literals appear in body CSS) */
+      --on-primary-muted: color-mix(in srgb, var(--on-primary) 78%, var(--primary));
+      --on-primary-brass: color-mix(in srgb, var(--outline) 75%, var(--on-primary));
+      --navy-panel: color-mix(in srgb, var(--primary) 86%, var(--on-primary) 14%);
+      --navy-hairline: color-mix(in srgb, var(--on-primary) 22%, var(--primary));
+      --navy-hover: color-mix(in srgb, var(--primary) 84%, var(--on-surface));
+      --navy-focus-ring: color-mix(in srgb, var(--outline) 85%, var(--on-primary));
+      --ocean-bg: #e7ecf2;
+      --land-fill: #f0ebe0;
+      --land-stroke: #b8af9a;
+      --map-grid: color-mix(in srgb, var(--outline-variant) 55%, transparent);
+      --match-wash: color-mix(in srgb, var(--primary-container) 72%, var(--surface-container-low));
+      --secondary-wash: color-mix(in srgb, var(--secondary) 10%, var(--surface-container-low));
+      /* 3. Shared Foundation Tokens */
+      --positive: #2d5a4a;
+      --warning: #8a6a35;
+      --focus: #14213d;
+      /* Narrative Type Scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.4vw, 4.1rem);
+      --headline-size: clamp(1.65rem, 1.2rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+      /* Spacing Scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    .page-shell {
+      flex: 1 0 auto;
+    }
+    .page-view {
+      display: none;
+    }
+    .page-view.is-active {
+      display: block;
+      animation: pageFade var(--dur-short) var(--ease-out);
+    }
+    @keyframes pageFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-xl);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .title-band :focus-visible,
+    .top-nav :focus-visible {
+      outline: 2px solid var(--navy-focus-ring);
+      outline-offset: 2px;
+    }
+    /* Typography */
+    h1, h2, h3 {
+      font-family: var(--font-headline);
+      margin: 0;
+      color: var(--on-surface);
+    }
+    h1 {
+      font-size: var(--display-size);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.06;
+    }
+    h2 {
+      font-size: var(--headline-size);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+    h3 {
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    p {
+      margin: 0 0 var(--space-md) 0;
+      max-width: 65ch;
+    }
+    p:last-child { margin-bottom: 0; }
+    .label-voice {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--on-surface-variant);
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+    /* 1. Navy Title Band */
+    .title-band {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-bottom: var(--brass-band-border);
+      padding: var(--space-xl) var(--space-lg) var(--space-2xl);
+    }
+    .title-band-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      gap: var(--space-xl);
+    }
+    /* Sticky Top Nav Strip */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 1100;
+      background: var(--primary);
+      border-bottom: 1px solid var(--navy-hairline);
+      padding: 0.75rem var(--space-lg);
+    }
+    .top-nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    section[id] {
+      scroll-margin-top: 84px;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-links a {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--on-primary-muted);
+      text-decoration: none;
+      padding: var(--space-xs) 0;
+      border-bottom: 2px solid transparent;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .nav-links a:hover,
+    .nav-links a[aria-current="page"] {
+      color: var(--on-primary);
+      border-bottom-color: var(--on-primary-brass);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    /* Hero 3-column grid: Intro | Contact Dossier | Portrait Photo */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.92fr) minmax(0, 0.62fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .hero-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-primary-brass);
+      margin-bottom: var(--space-sm);
+    }
+    .title-band h1 {
+      color: var(--on-primary);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--on-primary-brass);
+      margin-bottom: var(--space-md);
+    }
+    .hero-role {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      color: var(--on-primary);
+      margin-bottom: var(--space-sm);
+    }
+    .title-band .lede {
+      color: var(--on-primary-muted);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      max-width: 60ch;
+      margin-bottom: var(--space-lg);
+    }
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    /* Dossier Contact Panel on Navy */
+    .dossier-panel {
+      background: var(--navy-panel);
+      border-top: var(--brass-rule);
+      border-right: 1px solid var(--navy-hairline);
+      border-bottom: 1px solid var(--navy-hairline);
+      border-left: 1px solid var(--navy-hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .dossier-panel-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-primary-brass);
+      padding-bottom: var(--space-xs);
+      border-bottom: 1px solid var(--navy-hairline);
+    }
+    .dossier-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--navy-hairline);
+    }
+    .dossier-row:last-of-type {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .dossier-key {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-primary-muted);
+      display: block;
+    }
+    .dossier-val {
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-primary);
+      word-break: break-word;
+    }
+    /* Profile Portrait Card on right side of Profile page */
+    .profile-photo-card {
+      margin: 0;
+      background: var(--photo-bg);
+      border-top: var(--brass-rule);
+      border-right: 1px solid var(--navy-hairline);
+      border-bottom: 1px solid var(--navy-hairline);
+      border-left: 1px solid var(--navy-hairline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .profile-photo {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      display: block;
+      object-fit: cover;
+      object-position: center top;
+    }
+    /* Buttons (Charter 2px corners, no pills) */
+    .btn {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      border-radius: var(--rounded);
+      padding: 0.625rem 1.125rem;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--navy-hover); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover { background: var(--primary-container); }
+    .btn-on-navy-primary {
+      background: var(--on-primary);
+      color: var(--primary);
+      border-color: var(--on-primary);
+      font-weight: 600;
+    }
+    .btn-on-navy-primary:hover { background: var(--surface-container); }
+    .btn-on-navy-outline {
+      background: transparent;
+      color: var(--on-primary);
+      border-color: var(--navy-hairline);
+    }
+    .btn-on-navy-outline:hover {
+      background: var(--navy-panel);
+      border-color: var(--on-primary-brass);
+    }
+    .btn-ghost-copy {
+      background: transparent;
+      color: var(--on-primary-brass);
+      border: 1px solid var(--navy-hairline);
+      border-radius: var(--rounded);
+      min-height: 36px;
+      min-width: 44px;
+      padding: 0.35rem 0.6rem;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      flex-shrink: 0;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-ghost-copy:hover {
+      border-color: var(--on-primary-brass);
+      background: var(--primary);
+    }
+    .btn-ghost-copy.copied {
+      color: var(--on-primary);
+      border-color: var(--on-primary-brass);
+    }
+    .btn-copy-light {
+      background: var(--surface-container-low);
+      color: var(--primary);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      min-height: 36px;
+      padding: 0.35rem 0.65rem;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-copy-light:hover { background: var(--surface-container); }
+    .status-toast {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-primary-brass);
+      min-height: 1.25rem;
+    }
+    /* Section Headings with Charter Brass Top Rule & Pale Hairline Bottom */
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .section-head {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-md);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .section-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+    }
+    .section-lede {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+      margin-top: var(--space-xs);
+    }
+    /* Key Figures Row */
+    .figures-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .figure-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--on-surface-variant);
+    }
+    .figure-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+      font-weight: 400;
+      font-variant-numeric: tabular-nums lining-nums;
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+    .figure-delta {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--secondary);
+      margin-top: var(--space-xs);
+    }
+    /* Executive Overview Split */
+    .overview-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.05fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .prose-lead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+      color: var(--on-surface);
+      margin-bottom: var(--space-md);
+    }
+    .highlight-list {
+      list-style: none;
+      margin: var(--space-md) 0 0 0;
+      padding: 0;
+      border-top: var(--hairline);
+    }
+    .highlight-list li {
+      padding: var(--space-sm) 0;
+      border-bottom: var(--hairline);
+      display: grid;
+      grid-template-columns: 11rem minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: baseline;
+      font-size: 0.9375rem;
+    }
+    .highlight-key {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--tertiary);
+    }
+    /* Career Trajectory SVG Panel */
+    .chart-panel {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: var(--rounded);
+      display: inline-block;
+    }
+    /* Filter Toolbar */
+    .filter-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) 0;
+    }
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+    .filter-btn {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: 0.5rem 0.875rem;
+      min-height: 44px;
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .filter-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .filter-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    /* Case Studies Grid */
+    .case-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .case-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .case-card.is-hidden { display: none; }
+    .case-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .stamp-tag {
+      display: inline-block;
+      border: 1px solid var(--outline);
+      color: var(--tertiary);
+      background: transparent;
+      border-radius: var(--rounded);
+      padding: 0.15rem 0.5rem;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .case-period {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .case-org {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--secondary);
+    }
+    .case-pillars {
+      display: grid;
+      gap: var(--space-sm);
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+    }
+    .pillar-item {
+      display: grid;
+      gap: 0.15rem;
+    }
+    .pillar-label {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .pillar-text {
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+    }
+    .tool-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: auto;
+      padding-top: var(--space-sm);
+      border-top: var(--hairline);
+    }
+    .tool-chip {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: 0.25rem 0.55rem;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tool-chip:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .tool-chip.active-tool {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    /* Map & Footprint Section */
+    .map-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .map-frame {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    #footprint-map {
+      width: 100%;
+      height: 440px;
+      min-height: 440px;
+      background-color: var(--ocean-bg);
+      background-image:
+        linear-gradient(var(--map-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--map-grid) 1px, transparent 1px);
+      background-size: 36px 36px;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+    }
+    .leaflet-container {
+      background: var(--ocean-bg);
+      font-family: var(--font-body);
+    }
+    .map-caption {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .site-list-panel {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      max-height: 520px;
+      overflow-y: auto;
+    }
+    .site-item {
+      width: 100%;
+      text-align: left;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: grid;
+      gap: 0.2rem;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .site-item:hover {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .site-item.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .site-item.is-hidden { display: none; }
+    .site-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .site-name {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+    }
+    .site-type {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--secondary);
+    }
+    .site-type.workshop { color: var(--tertiary); }
+    .site-desc {
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+    /* Chronological Experience Ledger */
+    .active-filter-banner {
+      background: var(--primary-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: 0.9rem;
+    }
+    .active-filter-banner.is-hidden { display: none; }
+    .exp-ledger {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .exp-row {
+      background: var(--surface-container-low);
+      border-top: var(--hairline);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 0.36fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .exp-row.is-hidden { display: none; }
+    .exp-row.is-highlighted {
+      border-top: var(--brass-rule);
+      background: var(--match-wash);
+    }
+    .exp-left {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-right: var(--hairline);
+      padding-right: var(--space-md);
+    }
+    .exp-dates {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+    .exp-org {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--on-surface);
+    }
+    .exp-loc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+    .exp-sector-badge {
+      margin-top: var(--space-xs);
+      align-self: flex-start;
+    }
+    .exp-right {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .exp-role {
+      font-family: var(--font-headline);
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--primary);
+    }
+    .exp-bullets {
+      margin: 0;
+      padding-left: 1.15rem;
+      display: grid;
+      gap: 0.35rem;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    /* Competency Matrix */
+    .comp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .comp-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .comp-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: var(--on-surface);
+    }
+    .comp-subtitle {
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+    }
+    .comp-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    /* Education & Referees */
+    .edu-ref-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .charter-table-wrap {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      overflow-x: auto;
+    }
+    table.charter-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+    .charter-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: var(--brass-rule);
+    }
+    .charter-table thead th.num-col,
+    .charter-table tbody td.num-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums lining-nums;
+      white-space: nowrap;
+    }
+    .charter-table tbody td {
+      padding: 0.8rem 1rem;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+    }
+    .charter-table tbody tr:last-child td { border-bottom: none; }
+    .cert-panel {
+      background: var(--surface-container-low);
+      border-top: var(--hairline);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+    .cert-list {
+      list-style: none;
+      margin: var(--space-sm) 0 0 0;
+      padding: 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .cert-list li {
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      align-items: baseline;
+    }
+    .cert-list li:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .cert-place {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+    .ref-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .ref-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .ref-name {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--on-surface);
+    }
+    .ref-role {
+      font-size: 0.9rem;
+      color: var(--secondary);
+      font-weight: 500;
+    }
+    .ref-contact {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+      margin-top: var(--space-xs);
+    }
+    /* Previous / Next page navigation */
+    .page-pager {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 var(--space-lg) var(--space-2xl);
+    }
+    .page-pager-inner {
+      border-top: var(--hairline);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .page-pager-spacer {
+      flex: 1 1 auto;
+    }
+    /* Footer */
+    .site-footer {
+      border-top: var(--brass-rule);
+      background: var(--surface-container);
+      padding: var(--space-xl) var(--space-lg);
+    }
+    .footer-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .footer-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-lg);
+    }
+    /* Responsive adjustments */
+    @media (max-width: 1024px) {
+      .hero-grid {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+      }
+      .dossier-panel {
+        grid-column: 1 / -1;
+      }
+      .profile-photo-card {
+        max-width: 260px;
+        justify-self: end;
+      }
+    }
+    @media (max-width: 900px) {
+      .overview-split,
+      .map-grid,
+      .edu-ref-grid {
+        grid-template-columns: 1fr;
+      }
+      .exp-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-md);
+      }
+      .exp-left {
+        border-right: none;
+        border-bottom: var(--hairline);
+        padding-right: 0;
+        padding-bottom: var(--space-sm);
+      }
+    }
+    @media (max-width: 640px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+      .profile-photo-card {
+        max-width: 230px;
+        justify-self: start;
+      }
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-lg);
+        gap: var(--space-xl);
+      }
+      .page-pager {
+        padding: 0 var(--space-md) var(--space-xl);
+      }
+      .top-nav {
+        padding: var(--space-sm) var(--space-md);
+      }
+      .title-band {
+        padding: var(--space-lg) var(--space-md) var(--space-xl);
+      }
+      section[id] {
+        scroll-margin-top: 132px;
+      }
+      .nav-links {
+        gap: var(--space-md);
+      }
+      .highlight-list li {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+      }
+      #footprint-map {
+        height: 340px;
+        min-height: 340px;
+      }
+      .cert-list li {
+        flex-direction: column;
+        gap: 0.2rem;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    @media print {
+      body { background: var(--surface-container-low); }
+      .top-nav, .page-pager, .hero-cta-row, .filter-toolbar, .map-frame, .btn-ghost-copy, .btn-copy-light {
+        display: none !important;
+      }
+      .page-view {
+        display: block !important;
+        animation: none !important;
+      }
+      .title-band {
+        background: var(--surface-container-low);
+        color: var(--on-surface);
+        border-bottom: var(--brass-rule);
+        padding: 0 0 var(--space-md) 0;
+      }
+      .hero-grid {
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) 150px;
+        gap: var(--space-md);
+      }
+      .dossier-panel {
+        grid-column: auto;
+        background: var(--surface-container-low);
+        border: var(--hairline);
+      }
+      .profile-photo-card {
+        border: var(--hairline);
+        max-width: 150px;
+      }
+      .title-band h1, .hero-role, .dossier-val { color: var(--on-surface); }
+      .title-band .lede, .dossier-key { color: var(--on-surface-variant); }
+      .exp-row.is-hidden, .case-card.is-hidden { display: grid !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Top Navigation Bar -->
+  <nav class="top-nav" aria-label="Portfolio sections">
+    <div class="top-nav-inner">
+      <ul class="nav-links">
+        <li><a href="#profile" data-page-link="profile" aria-current="page">Profile</a></li>
+        <li><a href="#case-studies" data-page-link="case-studies">Case Studies</a></li>
+        <li><a href="#footprint" data-page-link="footprint">Spatial Footprint</a></li>
+        <li><a href="#experience" data-page-link="experience">Experience</a></li>
+        <li><a href="#competencies" data-page-link="competencies">Toolkit</a></li>
+        <li><a href="#education" data-page-link="education">Education &amp; Referees</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-on-navy-outline" onclick="printDossier()">
+          <i data-lucide="printer" width="16" height="16" aria-hidden="true"></i>
+          <span>Print / Save CV</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-shell">
+    <!-- PAGE 1: Profile -->
+    <div class="page-view is-active" data-page="profile">
+      <!-- Full-bleed Charter Navy Title Band -->
+      <header class="title-band">
+        <div class="title-band-inner">
+          <div class="hero-grid">
+            <div>
+              <div class="hero-kicker">Curriculum Vitae &amp; Geospatial Portfolio</div>
+              <h1>Pyae Phyo Kyaw</h1>
+              <div class="hero-role">Research, Information Management &amp; GIS/RS Analyst</div>
+              <p class="lede">
+                Impact-driven specialist with over a decade of experience delivering spatial statistics, quantitative data pipelines, and field information management across fragile, humanitarian, and urban development programmes for UN agencies, European Union initiatives, JICA, and international NGOs.
+              </p>
+              <div class="hero-cta-row">
+                <a href="#case-studies" data-page-link="case-studies" class="btn btn-on-navy-primary">Review Selected Case Studies</a>
+                <button type="button" class="btn btn-on-navy-outline" onclick="copyAllContact(this)">
+                  <i data-lucide="copy" width="16" height="16" aria-hidden="true"></i>
+                  <span>Copy Contact Summary</span>
+                </button>
+              </div>
+              <div id="hero-copy-status" class="status-toast" aria-live="polite"></div>
+            </div>
+            <aside class="dossier-panel" aria-label="Direct contact details">
+              <div class="dossier-panel-title">Direct Contact &amp; Credentials</div>
+              <div class="dossier-row">
+                <div>
+                  <span class="dossier-key">Email</span>
+                  <span class="dossier-val">ppkyawgeo@gmail.com</span>
+                </div>
+                <button type="button" class="btn-ghost-copy" onclick="copyValue('ppkyawgeo@gmail.com', this)" aria-label="Copy email address">Copy</button>
+              </div>
+              <div class="dossier-row">
+                <div>
+                  <span class="dossier-key">Telephone</span>
+                  <span class="dossier-val tabular">(+66) 0930591513</span>
+                </div>
+                <button type="button" class="btn-ghost-copy" onclick="copyValue('(+66) 0930591513', this)" aria-label="Copy telephone number">Copy</button>
+              </div>
+              <div class="dossier-row">
+                <div>
+                  <span class="dossier-key">LinkedIn Profile</span>
+                  <span class="dossier-val">linkedin.com/in/pyaephyokyaw</span>
+                </div>
+                <button type="button" class="btn-ghost-copy" onclick="copyValue('www.linkedin.com/in/pyaephyokyaw', this)" aria-label="Copy LinkedIn URL">Copy</button>
+              </div>
+              <div class="dossier-row">
+                <div>
+                  <span class="dossier-key">Languages</span>
+                  <span class="dossier-val">English (Fluent) &middot; Burmese (Native)</span>
+                </div>
+              </div>
+              <div class="dossier-row">
+                <div>
+                  <span class="dossier-key">Highest Qualification</span>
+                  <span class="dossier-val">Master in Development Studies (2017)</span>
+                </div>
+              </div>
+            </aside>
+            <figure class="profile-photo-card" aria-label="Portrait photograph">
+              <!-- Change the image src path below to match where you save koppk.jpg (e.g., "images/koppk.jpg") -->
+              <img src="images/koppk.jpg" alt="Portrait of Pyae Phyo Kyaw" class="profile-photo">
+            </figure>
+          </div>
+        </div>
+      </header>
+      <div class="page-grid">
+        <!-- Executive Profile & Key Figures -->
+        <section id="profile" class="section-block">
+          <div class="figures-grid" aria-label="Career summary figures">
+            <div class="figure-card">
+              <span class="figure-label">Career Span</span>
+              <span class="figure-value tabular">2007&ndash;2025</span>
+              <span class="figure-delta">18 years across survey, urban &amp; humanitarian IM</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Mandates Delivered</span>
+              <span class="figure-value tabular">8 Appointments</span>
+              <span class="figure-delta">UN, EU, JICA, UK &amp; civil society frameworks</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Academic Standing</span>
+              <span class="figure-value">MDevSt &amp; BSc</span>
+              <span class="figure-delta">Development Studies &amp; Geology (Honours)</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Core Stack</span>
+              <span class="figure-value">QGIS &middot; ArcGIS</span>
+              <span class="figure-delta">Python databases, Kobo, Survey123 &amp; Tableau</span>
+            </div>
+          </div>
+          <div class="overview-split">
+            <div>
+              <p class="prose-lead">
+                Translating complex field realities into structured spatial intelligence, transparent reporting, and operational clarity.
+              </p>
+              <p>
+                Over eighteen years of progressive practice, Pyae Phyo Kyaw has bridged technical geospatial engineering with programme management in high-stakes environments. Beginning in topographic survey and municipal GIS infrastructure before advancing into humanitarian mine action, early warning systems, and conflict incident analytics, his work is anchored in rigorous data governance and accessible visual reporting.
+              </p>
+              <p>
+                Equally comfortable authoring Python-backed analytical workflows, building enterprise GIS databases, or training local civil society teams on QGIS and KoboToolbox, he brings measured judgement, stakeholder diplomacy, and bilingual fluency to multidisciplinary teams across Europe, Ireland, and international development partners.
+              </p>
+              <ul class="highlight-list">
+                <li>
+                  <span class="highlight-key">Core Methodology</span>
+                  <span>Quantitative data pipelines, area-based spatial statistics, demographic profiling, and thematic research in fragile environments.</span>
+                </li>
+                <li>
+                  <span class="highlight-key">Donor &amp; UN Context</span>
+                  <span>Delivery for EU YCDC Urban Planning, JICA Greater Yangon, UNDP Dryzone, Rakhine Humanitarian Response Plan, The Asia Foundation, and MTUK.</span>
+                </li>
+                <li>
+                  <span class="highlight-key">Capacity Building</span>
+                  <span>Designed and delivered hands-on training in QGIS, KoboToolbox, Google My Maps, and GPS field collection for local CSOs and municipal staff.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="chart-panel">
+              <div>
+                <div class="section-kicker">Career Progression (2007&ndash;2025)</div>
+                <h3>Four Phases of Geospatial &amp; Information Practice</h3>
+              </div>
+              <div class="chart-legend" aria-label="Timeline sector legend">
+                <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>Conflict &amp; Humanitarian IM</span>
+                <span class="legend-item"><span class="legend-swatch" style="background: var(--data-3);"></span>Development &amp; Environment</span>
+                <span class="legend-item"><span class="legend-swatch" style="background: var(--data-2);"></span>Urban GIS &amp; Infrastructure</span>
+              </div>
+              <svg id="career-timeline-svg" viewBox="0 0 540 285" width="100%" role="img" aria-label="Chronological timeline of eight appointments from 2007 to 2025 across survey, urban planning, development, and humanitarian information management">
+                <!-- Rendered by JS using :root CSS tokens -->
+              </svg>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- PAGE 2: Case Studies -->
+    <div class="page-view" data-page="case-studies">
+      <div class="page-grid">
+        <section id="case-studies" class="section-block">
+          <div class="section-head">
+            <span class="section-kicker">01 &middot; Applied Spatial Intelligence</span>
+            <h2>Selected Programme &amp; Geospatial Case Studies</h2>
+            <p class="section-lede">
+              Rather than listing tools in isolation, each mandate below pairs operational context with technical methodology and measurable delivery. Select any tool chip to highlight matching appointments in the chronological ledger.
+            </p>
+          </div>
+          <div class="filter-toolbar" role="region" aria-label="Filter case studies by domain">
+            <div class="filter-group">
+              <button type="button" class="filter-btn" data-case-filter="all" aria-pressed="true" onclick="filterCaseStudies('all', this)">All Mandates (4)</button>
+              <button type="button" class="filter-btn" data-case-filter="humanitarian" aria-pressed="false" onclick="filterCaseStudies('humanitarian', this)">Conflict &amp; Humanitarian IM</button>
+              <button type="button" class="filter-btn" data-case-filter="development" aria-pressed="false" onclick="filterCaseStudies('development', this)">Development &amp; EWER</button>
+              <button type="button" class="filter-btn" data-case-filter="urban" aria-pressed="false" onclick="filterCaseStudies('urban', this)">Urban GIS &amp; Survey</button>
+            </div>
+          </div>
+          <div class="case-grid" id="case-studies-grid">
+            <article class="case-card" data-domain="humanitarian">
+              <div class="case-meta-row">
+                <span class="stamp-tag">Conflict &amp; Humanitarian IM</span>
+                <span class="case-period">2021 &ndash; 2025</span>
+              </div>
+              <div>
+                <div class="case-org">Myanmar Trust UK (MTUK) &amp; Nathan Associates</div>
+                <h3>Multi-Source Conflict Database &amp; Community GIS Capacity</h3>
+              </div>
+              <div class="case-pillars">
+                <div class="pillar-item">
+                  <span class="pillar-label">Context &amp; Challenge</span>
+                  <span class="pillar-text">Synthesize fragmented conflict incident reports and actor movements across Myanmar while equipping local civil society organisations with reliable spatial reporting workflows.</span>
+                </div>
+                <div class="pillar-item">
+                  <span class="pillar-label">Technical Methodology</span>
+                  <span class="pillar-text">Managed relational conflict databases using Python, QGIS, ArcGIS, and Advanced Excel; coordinated grant management communications across CSOs, NGOs, and INGOs.</span>
+                </div>
+                <div class="pillar-item">
+                  <span class="pillar-label">Deliverables &amp; Impact</span>
+                  <span class="pillar-text">Produced crisis maps and analytical infographics for international decision-makers; trained local communities through practical courses in QGIS, Kobo, Google My Maps, and Google Forms.</span>
+                </div>
+              </div>
+              <div class="tool-row" aria-label="Tools used in this mandate">
+                <button type="button" class="tool-chip" data-tool="QGIS" onclick="selectToolFilter('QGIS')">QGIS</button>
+                <button type="button" class="tool-chip" data-tool="ArcGIS" onclick="selectToolFilter('ArcGIS')">ArcGIS</button>
+                <button type="button" class="tool-chip" data-tool="Python" onclick="selectToolFilter('Python')">Python</button>
+                <button type="button" class="tool-chip" data-tool="Kobo" onclick="selectToolFilter('Kobo')">Kobo</button>
+                <button type="button" class="tool-chip" data-tool="Excel" onclick="selectToolFilter('Excel')">Excel</button>
+              </div>
+            </article>
+            <article class="case-card" data-domain="humanitarian">
+              <div class="case-meta-row">
+                <span class="stamp-tag">Mine Action &amp; Geo-IM</span>
+                <span class="case-period">Apr 2018 &ndash; Jun 2021</span>
+              </div>
+              <div>
+                <div class="case-org">The Asia Foundation Myanmar</div>
+                <h3>Mine Action Information Management &amp; Spatial Infographics</h3>
+              </div>
+              <div class="case-pillars">
+                <div class="pillar-item">
+                  <span class="pillar-label">Context &amp; Challenge</span>
+                  <span class="pillar-text">Strengthen analytical coordination and evidence-based decision-making for humanitarian mine action and development partners operating across complex regions.</span>
+                </div>
+                <div class="pillar-item">
+                  <span class="pillar-label">Technical Methodology</span>
+                  <span class="pillar-text">Administered spatial databases and geo-information management workflows integrating IMSMA standards, field survey records, and spatial analysis.</span>
+                </div>
+                <div class="pillar-item">
+                  <span class="pillar-label">Deliverables &amp; Impact</span>
+                  <span class="pillar-text">Delivered authoritative maps, capacity-building workshops, and executive infographic products covering technical surveys, land clearance, and mine risk education.</span>
+                </div>
+              </div>
+              <div class="tool-row" aria-label="Tools used in this mandate">
+                <button type="button" class="tool-chip" data-tool="ArcGIS" onclick="selectToolFilter('ArcGIS')">ArcGIS</button>
+                <button type="button" class="tool-chip" data-tool="QGIS" onclick="selectToolFilter('QGIS')">QGIS</button>
+                <button type="button" class="tool-chip" data-tool="IMSMA" onclick="selectToolFilter('IMSMA')">IMSMA</button>
+                <button type="button" class="tool-chip" data-tool="Illustrator" onclick="selectToolFilter('Illustrator')">Illustrator</button>
+              </div>
+            </article>
+            <article class="case-card" data-domain="development">
+              <div class="case-meta-row">
+                <span class="stamp-tag">Early Warning &amp; Development</span>
+                <span class="case-period">Dec 2015 &ndash; Apr 2018</span>
+              </div>
+              <div>
+                <div class="case-org">Center for Diversity &amp; National Harmony &amp; Network Activity Group</div>
+                <h3>Rakhine EWER Spatial Analysis &amp; Multi-Donor Environmental GIS</h3>
+              </div>
+              <div class="case-pillars">
+                <div class="pillar-item">
+                  <span class="pillar-label">Context &amp; Challenge</span>
+                  <span class="pillar-text">Track communal violence indicators and IDP/refugee displacement for the Rakhine Humanitarian Response Plan, followed by multi-sector natural resource GIS across national NGO programmes.</span>
+                </div>
+                <div class="pillar-item">
+                  <span class="pillar-label">Technical Methodology</span>
+                  <span class="pillar-text">Built EWER data preparedness pipelines mapping armed clashes, landmines, and socio-spatial risk variables; conducted GPS field surveys, dashboards, and satellite image analysis.</span>
+                </div>
+                <div class="pillar-item">
+                  <span class="pillar-label">Deliverables &amp; Impact</span>
+                  <span class="pillar-text">Supported Humanitarian Response Plan coordination and delivered GIS outputs and training for Gulf of Mottama, UNDP Dryzone Plantation, LIFT, IFGS, MyCulture, and National CDD.</span>
+                </div>
+              </div>
+              <div class="tool-row" aria-label="Tools used in this mandate">
+                <button type="button" class="tool-chip" data-tool="ArcGIS" onclick="selectToolFilter('ArcGIS')">ArcGIS</button>
+                <button type="button" class="tool-chip" data-tool="GPS" onclick="selectToolFilter('GPS')">GPS</button>
+                <button type="button" class="tool-chip" data-tool="Image Analysis" onclick="selectToolFilter('Image Analysis')">Image Analysis</button>
+                <button type="button" class="tool-chip" data-tool="Dashboards" onclick="selectToolFilter('Dashboards')">Dashboards</button>
+              </div>
+            </article>
+            <article class="case-card" data-domain="urban">
+              <div class="case-meta-row">
+                <span class="stamp-tag">Urban GIS &amp; Infrastructure</span>
+                <span class="case-period">2007 &ndash; 2015</span>
+              </div>
+              <div>
+                <div class="case-org">European Union, JICA (YCDC) &amp; Geocomp Myanmar</div>
+                <h3>Municipal GIS Server Architecture &amp; Strategic Infrastructure Mapping</h3>
+              </div>
+              <div class="case-pillars">
+                <div class="pillar-item">
+                  <span class="pillar-label">Context &amp; Challenge</span>
+                  <span class="pillar-text">Establish institutional GIS infrastructure for Yangon City Development Committee (YCDC) Urban Planning Unit and execute large-scale transport, airport, and pipeline cartography.</span>
+                </div>
+                <div class="pillar-item">
+                  <span class="pillar-label">Technical Methodology</span>
+                  <span class="pillar-text">Managed local technical staff to deploy the Yangon City GIS Database Server and Resource Library (EU); produced LULC, population, route, and CAD engineering layers (JICA &amp; Geocomp).</span>
+                </div>
+                <div class="pillar-item">
+                  <span class="pillar-label">Deliverables &amp; Impact</span>
+                  <span class="pillar-text">Supported Greater Yangon Strategic Urban Development, Hantharwaddy Airport, tender evaluations, Yangon&ndash;Pathein Railway Link, and PTTEP Onshore Gas Pipeline surveys.</span>
+                </div>
+              </div>
+              <div class="tool-row" aria-label="Tools used in this mandate">
+                <button type="button" class="tool-chip" data-tool="AutoCAD" onclick="selectToolFilter('AutoCAD')">AutoCAD</button>
+                <button type="button" class="tool-chip" data-tool="ArcGIS" onclick="selectToolFilter('ArcGIS')">ArcGIS</button>
+                <button type="button" class="tool-chip" data-tool="Photoshop" onclick="selectToolFilter('Photoshop')">Photoshop</button>
+                <button type="button" class="tool-chip" data-tool="Surfer" onclick="selectToolFilter('Surfer')">Surfer</button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- PAGE 3: Spatial Footprint -->
+    <div class="page-view" data-page="footprint">
+      <div class="page-grid">
+        <section id="footprint" class="section-block">
+          <div class="section-head">
+            <span class="section-kicker">02 &middot; Geographic &amp; Institutional Reach</span>
+            <h2>Field Operations &amp; Regional Capacity Building</h2>
+            <p class="section-lede">
+              Verified project zones across Myanmar alongside international disaster-resilience and peacebuilding workshops in Thailand, the Philippines, and Indonesia. Select a site to inspect its scope on the vector map.
+            </p>
+          </div>
+          <div class="filter-toolbar" role="region" aria-label="Filter map locations">
+            <div class="filter-group">
+              <button type="button" class="filter-btn" data-map-filter="all" aria-pressed="true" onclick="filterMapSites('all', this)">All Locations (9)</button>
+              <button type="button" class="filter-btn" data-map-filter="operation" aria-pressed="false" onclick="filterMapSites('operation', this)">Field &amp; GIS Operations (6)</button>
+              <button type="button" class="filter-btn" data-map-filter="workshop" aria-pressed="false" onclick="filterMapSites('workshop', this)">Regional Workshops (3)</button>
+            </div>
+          </div>
+          <div class="map-grid">
+            <div class="map-frame">
+              <div id="footprint-map" role="region" aria-label="Vector map of operational sites and regional training locations"></div>
+              <div class="map-caption">
+                <span>Navy markers: Field &amp; GIS operations &middot; Brass markers: Regional training &amp; workshops</span>
+                <span>Boundaries: Natural Earth (public domain)</span>
+              </div>
+            </div>
+            <div class="site-list-panel" id="site-list-panel" aria-label="Operational and workshop site directory">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- PAGE 4: Experience -->
+    <div class="page-view" data-page="experience">
+      <div class="page-grid">
+        <section id="experience" class="section-block">
+          <div class="section-head">
+            <span class="section-kicker">03 &middot; Professional Record</span>
+            <h2>Chronological Appointment Ledger (2007&ndash;2025)</h2>
+            <p class="section-lede">
+              Every role documented in Pyae Phyo Kyaw&rsquo;s curriculum vitae, organised chronologically from current consulting practice back to foundational topographic cartography.
+            </p>
+          </div>
+          <div class="filter-toolbar" role="region" aria-label="Filter career appointments">
+            <div class="filter-group">
+              <button type="button" class="filter-btn" data-exp-filter="all" aria-pressed="true" onclick="filterExperience('all', this)">All Appointments (8)</button>
+              <button type="button" class="filter-btn" data-exp-filter="humanitarian" aria-pressed="false" onclick="filterExperience('humanitarian', this)">Humanitarian &amp; Conflict (4)</button>
+              <button type="button" class="filter-btn" data-exp-filter="development" aria-pressed="false" onclick="filterExperience('development', this)">NGO &amp; Development (1)</button>
+              <button type="button" class="filter-btn" data-exp-filter="urban" aria-pressed="false" onclick="filterExperience('urban', this)">Urban GIS &amp; Survey (3)</button>
+            </div>
+          </div>
+          <div id="active-tool-banner" class="active-filter-banner is-hidden" aria-live="polite">
+            <span id="active-tool-text"></span>
+            <button type="button" class="btn-copy-light" onclick="clearToolFilter()">Clear tool filter</button>
+          </div>
+          <div class="exp-ledger" id="exp-ledger">
+            <!-- Populated by JS from verified CV entries -->
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- PAGE 5: Toolkit -->
+    <div class="page-view" data-page="competencies">
+      <div class="page-grid">
+        <section id="competencies" class="section-block">
+          <div class="section-head">
+            <span class="section-kicker">04 &middot; Technical &amp; Analytical Matrix</span>
+            <h2>Geospatial, Data Engineering &amp; Field IM Toolkit</h2>
+            <p class="section-lede">
+              Structured by operational discipline rather than arbitrary self-rated bars. Select any software or methodology chip to cross-reference where it was applied in the appointment ledger.
+            </p>
+          </div>
+          <div class="comp-grid">
+            <div class="comp-card">
+              <div>
+                <div class="comp-title">GIS, Remote Sensing &amp; Earth Observation</div>
+                <div class="comp-subtitle">Spatial analysis, cartographic production, and land-cover monitoring</div>
+              </div>
+              <div class="comp-chips">
+                <button type="button" class="tool-chip" data-tool="QGIS" onclick="selectToolFilter('QGIS')">QGIS</button>
+                <button type="button" class="tool-chip" data-tool="ArcGIS" onclick="selectToolFilter('ArcGIS')">ArcGIS</button>
+                <button type="button" class="tool-chip" data-tool="GEE" onclick="selectToolFilter('GEE')">Google Earth Engine</button>
+                <button type="button" class="tool-chip" data-tool="Google My Maps" onclick="selectToolFilter('Google My Maps')">Google My Maps</button>
+                <button type="button" class="tool-chip" data-tool="Google Earth" onclick="selectToolFilter('Google Earth')">Google Earth</button>
+                <button type="button" class="tool-chip" data-tool="Surfer" onclick="selectToolFilter('Surfer')">Surfer</button>
+                <button type="button" class="tool-chip" data-tool="Image Analysis" onclick="selectToolFilter('Image Analysis')">Image Analysis</button>
+              </div>
+            </div>
+            <div class="comp-card">
+              <div>
+                <div class="comp-title">Field Data Collection &amp; Humanitarian IM</div>
+                <div class="comp-subtitle">Mobile survey deployment, mine action standards, and incident tracking</div>
+              </div>
+              <div class="comp-chips">
+                <button type="button" class="tool-chip" data-tool="Kobo" onclick="selectToolFilter('Kobo')">KoboToolbox</button>
+                <button type="button" class="tool-chip" data-tool="Survey123" onclick="selectToolFilter('Survey123')">ArcGIS Survey123</button>
+                <button type="button" class="tool-chip" data-tool="IMSMA" onclick="selectToolFilter('IMSMA')">IMSMA (Mine Action)</button>
+                <button type="button" class="tool-chip" data-tool="GPS" onclick="selectToolFilter('GPS')">GPS Field Devices</button>
+                <button type="button" class="tool-chip" data-tool="Google Forms" onclick="selectToolFilter('Google Forms')">Google Forms</button>
+              </div>
+            </div>
+            <div class="comp-card">
+              <div>
+                <div class="comp-title">Data Pipelines, BI &amp; Statistical Analysis</div>
+                <div class="comp-subtitle">Multi-source ingestion, quantitative reporting, and executive dashboards</div>
+              </div>
+              <div class="comp-chips">
+                <button type="button" class="tool-chip" data-tool="Python" onclick="selectToolFilter('Python')">Python Databases</button>
+                <button type="button" class="tool-chip" data-tool="Tableau" onclick="selectToolFilter('Tableau')">Tableau</button>
+                <button type="button" class="tool-chip" data-tool="Excel" onclick="selectToolFilter('Excel')">Advanced Excel</button>
+                <button type="button" class="tool-chip" data-tool="Dashboards" onclick="selectToolFilter('Dashboards')">Spatial Dashboards</button>
+                <button type="button" class="tool-chip" data-tool="SharePoint" onclick="selectToolFilter('SharePoint')">SharePoint</button>
+              </div>
+            </div>
+            <div class="comp-card">
+              <div>
+                <div class="comp-title">CAD, Visual Communication &amp; Delivery</div>
+                <div class="comp-subtitle">Engineering drawings, publication graphics, and programme coordination</div>
+              </div>
+              <div class="comp-chips">
+                <button type="button" class="tool-chip" data-tool="AutoCAD" onclick="selectToolFilter('AutoCAD')">AutoCAD &amp; AutoCAD Map</button>
+                <button type="button" class="tool-chip" data-tool="Illustrator" onclick="selectToolFilter('Illustrator')">Adobe Illustrator</button>
+                <button type="button" class="tool-chip" data-tool="Photoshop" onclick="selectToolFilter('Photoshop')">Adobe Photoshop</button>
+                <button type="button" class="tool-chip" data-tool="MS Project" onclick="selectToolFilter('MS Project')">MS Project &amp; Office</button>
+                <button type="button" class="tool-chip" data-tool="Prezi" onclick="selectToolFilter('Prezi')">Prezi</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- PAGE 6: Education & Referees -->
+    <div class="page-view" data-page="education">
+      <div class="page-grid">
+        <section id="education" class="section-block">
+          <div class="section-head">
+            <span class="section-kicker">05 &middot; Academic Credentials &amp; Referees</span>
+            <h2>Education, International Training &amp; Professional References</h2>
+            <p class="section-lede">
+              Postgraduate grounding in development economics and spatial sciences, complemented by certified international workshops and senior academic and UN/IM referees.
+            </p>
+          </div>
+          <div class="edu-ref-grid">
+            <div>
+              <div class="charter-table-wrap">
+                <table class="charter-table">
+                  <thead>
+                    <tr>
+                      <th>Qualification</th>
+                      <th>Institution</th>
+                      <th class="num-col">Year</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Master Degree in Development Studies</strong></td>
+                      <td>Yangon University of Economics, Myanmar</td>
+                      <td class="num-col">2017</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Post-Bachelor&rsquo;s Diploma in Development Studies</strong></td>
+                      <td>Yangon University of Economics, Myanmar</td>
+                      <td class="num-col">2015</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Post-Bachelor&rsquo;s Diploma in GIS &amp; Remote Sensing</strong></td>
+                      <td>Yangon University, Myanmar</td>
+                      <td class="num-col">2013</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Honors Bachelor&rsquo;s Degree in Geology</strong></td>
+                      <td>East Yangon University, Myanmar</td>
+                      <td class="num-col">2007</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="cert-panel">
+                <div class="section-kicker">Specialized Certificates &amp; International Workshops</div>
+                <ul class="cert-list">
+                  <li><span>RS &amp; Geospatial Technologies &mdash; LCLUC Studies Certificate</span><span class="cert-place">Yangon, Myanmar</span></li>
+                  <li><span>Information Management Certificate</span><span class="cert-place">Yangon, Myanmar</span></li>
+                  <li><span>Tableau Data Visualization Training</span><span class="cert-place">Yangon, Myanmar</span></li>
+                  <li><span>Google Earth Engine (GEE) Basic Training Certificate</span><span class="cert-place">Yangon, Myanmar</span></li>
+                  <li><span>Local Leadership in Disaster Resilience (Practice of Local CBO)</span><span class="cert-place">Manila, Philippines</span></li>
+                  <li><span>Conducting Elections &amp; Enabling a Peaceful Environment (Maluku Experience)</span><span class="cert-place">Jakarta, Indonesia</span></li>
+                  <li><span>Gender in Disaster Risk Reduction Workshop</span><span class="cert-place">Bangkok, Thailand</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="ref-stack">
+              <div class="ref-card">
+                <span class="section-kicker">Academic &amp; Programme Referee</span>
+                <div class="ref-name">Matthew B. Arnold</div>
+                <div class="ref-role">Programme Director &mdash; London School of Economics</div>
+                <div class="ref-contact">Email: M.b.arnold@lse.ac.uk</div>
+                <div class="ref-contact">Tel: +66949492731</div>
+                <div style="margin-top: var(--space-sm);">
+                  <button type="button" class="btn-copy-light" onclick="copyValue('Matthew B. Arnold, Programme Director, London School of Economics — M.b.arnold@lse.ac.uk | +66949492731', this)">Copy Referee Details</button>
+                </div>
+              </div>
+              <div class="ref-card">
+                <span class="section-kicker">Technical &amp; Geospatial Referee</span>
+                <div class="ref-name">Mr. Zaw Win</div>
+                <div class="ref-role">GIS Analyst &mdash; Myanmar Information Management Unit</div>
+                <div class="ref-contact">Email: uzawwin@gmail.com</div>
+                <div class="ref-contact">Tel: (+95)-0943066244</div>
+                <div style="margin-top: var(--space-sm);">
+                  <button type="button" class="btn-copy-light" onclick="copyValue('Mr. Zaw Win, GIS Analyst, Myanmar Information Management Unit — uzawwin@gmail.com | (+95)-0943066244', this)">Copy Referee Details</button>
+                </div>
+              </div>
+              <div class="figure-card">
+                <span class="figure-label">Core Operational Strengths</span>
+                <p style="font-size: 0.92rem; margin-top: var(--space-xs); color: var(--on-surface);">
+                  Native Burmese and fluent English communicator; proven team leadership, stakeholder liaison, innovative problem solving, field survey coordination, and full driving licence.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Previous / Next Page Pager -->
+    <nav class="page-pager" aria-label="Page pagination">
+      <div class="page-pager-inner" id="page-pager-inner">
+        <!-- Populated by JS -->
+      </div>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
+          <h3 style="font-weight: 400;">Pyae Phyo Kyaw</h3>
+          <p style="font-size: 0.9rem; color: var(--on-surface-variant); margin-top: var(--space-xs);">
+            Research, Information Management &amp; GIS/RS Consultant &middot; ppkyawgeo@gmail.com &middot; (+66) 0930591513
+          </p>
+        </div>
+        <div class="hero-cta-row">
+          <button type="button" class="btn btn-primary" onclick="copyAllContact(this)">Copy Contact Summary</button>
+          <button type="button" class="btn btn-secondary" onclick="printDossier()">Print Dossier</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script>
+    // Read palette tokens from :root for SVG and Leaflet vector styling
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+    const PALETTE = {
+      primary: getToken('--primary'),
+      onPrimary: getToken('--on-primary'),
+      secondary: getToken('--secondary'),
+      tertiary: getToken('--tertiary'),
+      outline: getToken('--outline'),
+      outlineVariant: getToken('--outline-variant'),
+      onSurface: getToken('--on-surface'),
+      onSurfaceVariant: getToken('--on-surface-variant'),
+      data1: getToken('--data-1'),
+      data2: getToken('--data-2'),
+      data3: getToken('--data-3'),
+      data4: getToken('--data-4'),
+      dataContext: getToken('--data-context'),
+      landFill: getToken('--land-fill'),
+      landStroke: getToken('--land-stroke')
+    };
+    // Page definitions for tab-based multi-page routing
+    const PAGES = [
+      { id: 'profile', label: 'Profile' },
+      { id: 'case-studies', label: 'Case Studies' },
+      { id: 'footprint', label: 'Spatial Footprint' },
+      { id: 'experience', label: 'Experience' },
+      { id: 'competencies', label: 'Toolkit' },
+      { id: 'education', label: 'Education & Referees' }
+    ];
+    // Verified chronological experience records from CV
+    const APPOINTMENTS = [
+      {
+        id: 'mtuk',
+        dates: 'Jul 2023 \u2013 2025',
+        start: 2023.5,
+        end: 2025.5,
+        org: 'Myanmar Trust UK (MTUK) Project',
+        role: 'MRI GIS & RS Consultant / Program Officer',
+        location: 'Myanmar Program',
+        sector: 'humanitarian',
+        sectorLabel: 'Conflict & Humanitarian IM',
+        tools: ['QGIS', 'ArcGIS', 'Excel', 'Python', 'Kobo', 'Google My Maps', 'Google Forms'],
+        bullets: [
+          `Acted as Program Officer liaising with local CSOs, NGOs, INGOs, and Partner International Organizations while supporting grant management.`,
+          `Maintained conflict incident databases, mapped resistance force movements, and produced informative GIS maps in QGIS, ArcGIS, and Excel.`,
+          `Delivered hands-on QGIS training for local communities alongside short courses on Google My Maps, Google Forms, and KoboToolbox.`,
+          `Analysed multi-source datasets using Python databases to support evidence-led reporting.`
+        ]
+      },
+      {
+        id: 'nathan',
+        dates: 'Jul 2021 \u2013 2023',
+        start: 2021.5,
+        end: 2023.4,
+        org: 'Nathan Associates Myanmar',
+        role: 'GIS & RS Consultant',
+        location: 'Yangon, Myanmar',
+        sector: 'humanitarian',
+        sectorLabel: 'Conflict & Humanitarian IM',
+        tools: ['QGIS', 'ArcGIS', 'Excel', 'Illustrator'],
+        bullets: [
+          `Served as GIS & RS Consultant tracking Conflict Incidents in Myanmar during the national crisis.`,
+          `Managed spatial datasets, spatial analysis pipelines, relational databases, thematic maps, and analytical infographic products.`
+        ]
+      },
+      {
+        id: 'taf',
+        dates: 'Apr 2018 \u2013 Jun 2021',
+        start: 2018.25,
+        end: 2021.45,
+        org: 'The Asia Foundation Myanmar',
+        role: 'Program Officer & Information Specialist',
+        location: 'Yangon, Myanmar',
+        sector: 'humanitarian',
+        sectorLabel: 'Mine Action & Geo-IM',
+        tools: ['ArcGIS', 'QGIS', 'IMSMA', 'Illustrator', 'SharePoint', 'Excel'],
+        bullets: [
+          `Led capacity building, spatial data management, spatial analysis, databases, and geo-information services to strengthen humanitarian and development decision-making.`,
+          `Produced specialist infographic products supporting mine action activities including technical surveys, land clearance, and mine risk education.`
+        ]
+      },
+      {
+        id: 'nag',
+        dates: 'Jan 2017 \u2013 Apr 2018',
+        start: 2017.0,
+        end: 2018.25,
+        org: 'Network Activity Group (NAG)',
+        role: 'Program Officer (GIS & Data Management)',
+        location: 'Yangon, Myanmar',
+        sector: 'development',
+        sectorLabel: 'Development & Environment',
+        tools: ['ArcGIS', 'QGIS', 'GPS', 'Image Analysis', 'Dashboards', 'GEE'],
+        bullets: [
+          `Delivered spatial data management, GIS analysis, dashboards, databases, maps, and training materials across all NAG programmes.`,
+          `Supported Gulf of Mottama, National Community Driven Development Project, UNDP Dryzone Plantation, IFGS, LIFT, and MyCulture initiatives.`,
+          `Conducted GIS training, GPS field data collection, and satellite image analysis.`
+        ]
+      },
+      {
+        id: 'cdnh',
+        dates: 'Dec 2015 \u2013 Dec 2016',
+        start: 2015.9,
+        end: 2016.95,
+        org: 'Center for Diversity & National Harmony (CDNH)',
+        role: 'Senior Program Officer \u2013 Early Warning Early Response (EWER)',
+        location: 'Yangon & Rakhine State, Myanmar',
+        sector: 'humanitarian',
+        sectorLabel: 'Early Warning & Humanitarian IM',
+        tools: ['ArcGIS', 'QGIS', 'Excel', 'GPS', 'Dashboards'],
+        bullets: [
+          `Provided GIS analysis and information coordination for Social Conflict Prevention (Early Warning & Early Response) and data preparedness.`,
+          `Conducted spatial analysis on variables affecting communal violence, producing survey base maps, conflict location maps, armed clash maps, and landmine area maps.`,
+          `Managed data collection on internally displaced people (IDPs), refugees, and security operations for the Rakhine State Humanitarian Response Plan.`
+        ]
+      },
+      {
+        id: 'eu-ycdc',
+        dates: 'Jul 2014 \u2013 May 2015',
+        start: 2014.5,
+        end: 2015.35,
+        org: 'European Union Project for YCDC',
+        role: 'Project Management Officer',
+        location: 'Yangon, Myanmar',
+        sector: 'urban',
+        sectorLabel: 'Urban Planning & Municipal GIS',
+        tools: ['ArcGIS', 'SharePoint', 'MS Project'],
+        bullets: [
+          `Directed capacity building for the Yangon City Development Committee (YCDC) Urban Planning Unit under the Better Yangon Project.`,
+          `Established the Urban Planning Unit GIS Databank, computer network, Yangon City GIS Database Server, Resource Library, and field data collection workflows.`,
+          `Directly managed local technical staff across GIS database engineering operations.`
+        ]
+      },
+      {
+        id: 'jica-ycdc',
+        dates: 'Jul 2011 \u2013 Jun 2014',
+        start: 2011.5,
+        end: 2014.45,
+        org: 'Japan International Cooperation Agency (JICA) Project for YCDC',
+        role: 'Project Officer / GIS Technician',
+        location: 'Yangon, Myanmar',
+        sector: 'urban',
+        sectorLabel: 'Strategic Urban GIS',
+        tools: ['ArcGIS', 'AutoCAD', 'Excel'],
+        bullets: [
+          `Supported the Strategic Urban Development Plan of the Greater Yangon Project and the Hantharwaddy Airport Development Project.`,
+          `Produced GIS route maps, population distribution maps, public facility maps, land use / land cover (LULC) maps, and AutoCAD engineering drawings.`,
+          `Served on the official Tender Evaluation Team.`
+        ]
+      },
+      {
+        id: 'geocomp',
+        dates: 'Jan 2007 \u2013 Apr 2010',
+        start: 2007.0,
+        end: 2010.3,
+        org: 'Geocomp Myanmar Co. Ltd (now UTS)',
+        role: 'Project Officer (Cartography & Survey)',
+        location: 'Yangon & Regional Corridors, Myanmar',
+        sector: 'urban',
+        sectorLabel: 'Topographic & Engineering Survey',
+        tools: ['AutoCAD', 'Photoshop', 'Surfer', 'GPS'],
+        bullets: [
+          `Generated and updated foundational cartography and mapped field survey activities for the Yangon\u2013Pathein Railway Link Project and PTTEP Onshore Gas Pipeline Project.`,
+          `Executed topographic survey data collection, alignment following, area mapping, plantation mapping, AutoCAD drafting, and Adobe Photoshop cartographic production.`
+        ]
+      }
+    ];
+    // Operational & Workshop sites derived from CV
+    const FOOTPRINT_SITES = [
+      {
+        id: 'yangon',
+        name: 'Yangon',
+        country: 'Myanmar',
+        type: 'operation',
+        lat: 16.8409,
+        lng: 96.1735,
+        summary: `Primary analytical hub across YCDC (EU & JICA), Nathan Associates, The Asia Foundation, NAG, CDNH, and Geocomp (2007\u20132023).`
+      },
+      {
+        id: 'rakhine',
+        name: 'Rakhine State',
+        country: 'Myanmar',
+        type: 'operation',
+        lat: 20.1496,
+        lng: 92.8987,
+        summary: `Humanitarian Response Plan data management covering IDP, refugee, and security operations tracking with CDNH (2015\u20132016).`
+      },
+      {
+        id: 'hantharwaddy',
+        name: 'Hantharwaddy (Bago)',
+        country: 'Myanmar',
+        type: 'operation',
+        lat: 17.2050,
+        lng: 96.4820,
+        summary: `GIS mapping, LULC, and technical tender evaluation support for the JICA Hantharwaddy Airport Development Project (2011\u20132014).`
+      },
+      {
+        id: 'mottama',
+        name: 'Gulf of Mottama',
+        country: 'Myanmar',
+        type: 'operation',
+        lat: 16.8500,
+        lng: 97.2500,
+        summary: `Coastal spatial data management, GPS collection, and GIS training under Network Activity Group (2017\u20132018).`
+      },
+      {
+        id: 'dryzone',
+        name: 'Central Dry Zone',
+        country: 'Myanmar',
+        type: 'operation',
+        lat: 20.8500,
+        lng: 95.3000,
+        summary: `UNDP Dryzone Plantation GIS mapping, satellite image analysis, and dashboard delivery with NAG (2017\u20132018).`
+      },
+      {
+        id: 'pathein',
+        name: 'Yangon\u2013Pathein Corridor',
+        country: 'Myanmar',
+        type: 'operation',
+        lat: 16.7792,
+        lng: 94.7321,
+        summary: `Topographic survey data collection, alignment following, and AutoCAD cartography for the Railway Link Project (2007\u20132010).`
+      },
+      {
+        id: 'bangkok',
+        name: 'Bangkok',
+        country: 'Thailand',
+        type: 'workshop',
+        lat: 13.7563,
+        lng: 100.5018,
+        summary: `Completed Gender in Disaster Risk Reduction workshop; current regional telephone contact base (+66).`
+      },
+      {
+        id: 'manila',
+        name: 'Manila',
+        country: 'Philippines',
+        type: 'workshop',
+        lat: 14.5995,
+        lng: 120.9842,
+        summary: `Earned Certificate in Local Leadership in Disaster Resilience (Practice of Local CBO).`
+      },
+      {
+        id: 'jakarta',
+        name: 'Jakarta',
+        country: 'Indonesia',
+        type: 'workshop',
+        lat: -6.2088,
+        lng: 106.8456,
+        summary: `Workshop on Conducting Elections in Maluku: Enabling a Peaceful Environment during Elections.`
+      }
+    ];
+    // State
+    let currentPage = 'profile';
+    let currentExpFilter = 'all';
+    let currentToolFilter = null;
+    let currentMapFilter = 'all';
+    let leafletMap = null;
+    let siteMarkers = {};
+
+    // Page Router (separates sections into individual page views)
+    function getHashPage() {
+      const raw = (window.location.hash || '').replace('#', '').trim();
+      const match = PAGES.find(function(p) { return p.id === raw; });
+      return match ? match.id : 'profile';
+    }
+    function renderPagePager(pageId) {
+      const container = document.getElementById('page-pager-inner');
+      if (!container) return;
+      const idx = PAGES.findIndex(function(p) { return p.id === pageId; });
+      const prev = idx > 0 ? PAGES[idx - 1] : null;
+      const next = idx >= 0 && idx < PAGES.length - 1 ? PAGES[idx + 1] : null;
+      let html = '';
+      if (prev) {
+        html += `<a href="#${prev.id}" class="btn btn-secondary" onclick="handlePageLinkClick(event, '${prev.id}')">&larr; ${prev.label}</a>`;
+      } else {
+        html += `<span class="page-pager-spacer"></span>`;
+      }
+      if (next) {
+        html += `<a href="#${next.id}" class="btn btn-primary" onclick="handlePageLinkClick(event, '${next.id}')">${next.label} &rarr;</a>`;
+      }
+      container.innerHTML = html;
+    }
+    function showPage(pageId, updateHash) {
+      const valid = PAGES.some(function(p) { return p.id === pageId; });
+      const target = valid ? pageId : 'profile';
+      currentPage = target;
+      document.querySelectorAll('.page-view').forEach(function(view) {
+        if (view.getAttribute('data-page') === target) {
+          view.classList.add('is-active');
+        } else {
+          view.classList.remove('is-active');
+        }
+      });
+      document.querySelectorAll('.nav-links a[data-page-link]').forEach(function(link) {
+        if (link.getAttribute('data-page-link') === target) {
+          link.setAttribute('aria-current', 'page');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+      renderPagePager(target);
+      if (updateHash) {
+        try {
+          if (window.location.hash !== '#' + target) {
+            history.pushState(null, '', '#' + target);
+          }
+        } catch (e) {
+          window.location.hash = target;
+        }
+      }
+      window.scrollTo(0, 0);
+      if (target === 'footprint') {
+        if (!leafletMap) {
+          initFootprintMap();
+        } else {
+          setTimeout(function() {
+            if (leafletMap) leafletMap.invalidateSize();
+          }, 60);
+        }
+      }
+    }
+    function handlePageLinkClick(event, pageId) {
+      event.preventDefault();
+      showPage(pageId, true);
+    }
+
+    // Render Chronological Timeline SVG
+    function renderCareerTimelineSVG() {
+      const svg = document.getElementById('career-timeline-svg');
+      if (!svg) return;
+      const minYear = 2007;
+      const maxYear = 2026;
+      const leftPad = 148;
+      const rightPad = 24;
+      const topPad = 24;
+      const rowH = 28;
+      const plotW = 540 - leftPad - rightPad;
+      function xFor(yr) {
+        return leftPad + ((yr - minYear) / (maxYear - minYear)) * plotW;
+      }
+      const items = [
+        { label: 'MTUK (GIS & RS)', start: 2023.5, end: 2025.5, color: PALETTE.data1, span: '2023\u201325' },
+        { label: 'Nathan Associates', start: 2021.5, end: 2023.4, color: PALETTE.data1, span: '2021\u201323' },
+        { label: 'Asia Foundation', start: 2018.25, end: 2021.45, color: PALETTE.data1, span: '2018\u201321' },
+        { label: 'NAG (Local NGO)', start: 2017.0, end: 2018.25, color: PALETTE.data3, span: '2017\u201318' },
+        { label: 'CDNH (EWER)', start: 2015.9, end: 2016.95, color: PALETTE.data1, span: '2015\u201316' },
+        { label: 'EU Project (YCDC)', start: 2014.5, end: 2015.35, color: PALETTE.data2, span: '2014\u201315' },
+        { label: 'JICA Project (YCDC)', start: 2011.5, end: 2014.45, color: PALETTE.data2, span: '2011\u201314' },
+        { label: 'Geocomp (UTS)', start: 2007.0, end: 2010.3, color: PALETTE.data2, span: '2007\u201310' }
+      ];
+      let out = '';
+      // Gridlines at 2007, 2011, 2015, 2019, 2023, 2026
+      const ticks = [2007, 2011, 2015, 2019, 2023, 2026];
+      ticks.forEach(function(yr) {
+        const x = xFor(yr).toFixed(1);
+        out += `<line x1="${x}" y1="${topPad - 6}" x2="${x}" y2="${topPad + items.length * rowH}" stroke="${PALETTE.outlineVariant}" stroke-width="1" />`;
+        out += `<text x="${x}" y="${topPad + items.length * rowH + 16}" text-anchor="middle" fill="${PALETTE.onSurfaceVariant}" font-family="Inter, sans-serif" font-size="10.5" font-weight="500">${yr}</text>`;
+      });
+      // Baseline
+      out += `<line x1="${leftPad}" y1="${topPad + items.length * rowH}" x2="${540 - rightPad}" y2="${topPad + items.length * rowH}" stroke="${PALETTE.outline}" stroke-width="1.5" />`;
+      items.forEach(function(item, idx) {
+        const y = topPad + idx * rowH;
+        const x1 = xFor(item.start);
+        const x2 = xFor(item.end);
+        const w = Math.max(8, x2 - x1);
+        out += `<text x="${leftPad - 10}" y="${y + 15}" text-anchor="end" fill="${PALETTE.onSurface}" font-family="Inter, sans-serif" font-size="11.5" font-weight="500">${item.label}</text>`;
+        out += `<rect x="${x1.toFixed(1)}" y="${y + 4}" width="${w.toFixed(1)}" height="14" rx="2" fill="${item.color}" />`;
+        const labelX = (x2 + 6 > 515) ? (x1 - 6) : (x2 + 6);
+        const anchor = (x2 + 6 > 515) ? 'end' : 'start';
+        out += `<text x="${labelX.toFixed(1)}" y="${y + 15}" text-anchor="${anchor}" fill="${PALETTE.onSurfaceVariant}" font-family="Inter, sans-serif" font-size="10" font-weight="600">${item.span}</text>`;
+      });
+      svg.innerHTML = out;
+    }
+    // Render Experience Ledger
+    function renderExperienceLedger() {
+      const container = document.getElementById('exp-ledger');
+      if (!container) return;
+      container.innerHTML = APPOINTMENTS.map(function(item) {
+        const bulletsHtml = item.bullets.map(function(b) {
+          return `<li>${b}</li>`;
+        }).join('');
+        const toolsHtml = item.tools.map(function(t) {
+          const activeClass = currentToolFilter === t ? ' active-tool' : '';
+          return `<button type="button" class="tool-chip${activeClass}" data-tool="${t}" onclick="selectToolFilter('${t}')">${t}</button>`;
+        }).join('');
+        return `
+          <article class="exp-row" data-id="${item.id}" data-sector="${item.sector}">
+            <div class="exp-left">
+              <span class="exp-dates">${item.dates}</span>
+              <div class="exp-org">${item.org}</div>
+              <div class="exp-loc">${item.location}</div>
+              <span class="stamp-tag exp-sector-badge">${item.sectorLabel}</span>
+            </div>
+            <div class="exp-right">
+              <h3 class="exp-role">${item.role}</h3>
+              <ul class="exp-bullets">${bulletsHtml}</ul>
+              <div class="tool-row" aria-label="Tools applied">${toolsHtml}</div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      applyExperienceVisibility();
+    }
+    function applyExperienceVisibility() {
+      const rows = document.querySelectorAll('#exp-ledger .exp-row');
+      let visibleCount = 0;
+      rows.forEach(function(row) {
+        const sector = row.getAttribute('data-sector');
+        const id = row.getAttribute('data-id');
+        const item = APPOINTMENTS.find(function(a) { return a.id === id; });
+        const matchesSector = currentExpFilter === 'all' || sector === currentExpFilter;
+        const matchesTool = !currentToolFilter || (item && item.tools.indexOf(currentToolFilter) !== -1);
+        if (matchesSector && matchesTool) {
+          row.classList.remove('is-hidden');
+          visibleCount++;
+          if (currentToolFilter) {
+            row.classList.add('is-highlighted');
+          } else {
+            row.classList.remove('is-highlighted');
+          }
+        } else {
+          row.classList.add('is-hidden');
+          row.classList.remove('is-highlighted');
+        }
+      });
+      const banner = document.getElementById('active-tool-banner');
+      const bannerText = document.getElementById('active-tool-text');
+      if (banner && bannerText) {
+        if (currentToolFilter) {
+          banner.classList.remove('is-hidden');
+          bannerText.textContent = `Filtering appointments by tool: ${currentToolFilter} (${visibleCount} matching ${visibleCount === 1 ? 'appointment' : 'appointments'})`;
+        } else {
+          banner.classList.add('is-hidden');
+        }
+      }
+      // Sync active-tool state across all tool chips on the page
+      document.querySelectorAll('.tool-chip').forEach(function(chip) {
+        const t = chip.getAttribute('data-tool');
+        if (currentToolFilter && t === currentToolFilter) {
+          chip.classList.add('active-tool');
+        } else {
+          chip.classList.remove('active-tool');
+        }
+      });
+    }
+    function filterExperience(sector, btn) {
+      currentExpFilter = sector;
+      document.querySelectorAll('[data-exp-filter]').forEach(function(b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      applyExperienceVisibility();
+    }
+    function selectToolFilter(toolName) {
+      if (currentToolFilter === toolName) {
+        currentToolFilter = null;
+      } else {
+        currentToolFilter = toolName;
+        // Reset sector filter so all roles using this tool appear clearly
+        currentExpFilter = 'all';
+        document.querySelectorAll('[data-exp-filter]').forEach(function(b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-exp-filter') === 'all' ? 'true' : 'false');
+        });
+      }
+      applyExperienceVisibility();
+      if (currentToolFilter && currentPage !== 'experience') {
+        showPage('experience', true);
+      }
+    }
+    function clearToolFilter() {
+      currentToolFilter = null;
+      applyExperienceVisibility();
+    }
+    function filterCaseStudies(domain, btn) {
+      document.querySelectorAll('[data-case-filter]').forEach(function(b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      document.querySelectorAll('#case-studies-grid .case-card').forEach(function(card) {
+        const cardDomain = card.getAttribute('data-domain');
+        if (domain === 'all' || cardDomain === domain) {
+          card.classList.remove('is-hidden');
+        } else {
+          card.classList.add('is-hidden');
+        }
+      });
+    }
+    // Render Footprint Site Directory & Leaflet Vector Map
+    function renderSiteList() {
+      const panel = document.getElementById('site-list-panel');
+      if (!panel) return;
+      panel.innerHTML = FOOTPRINT_SITES.map(function(site) {
+        const typeLabel = site.type === 'operation' ? 'Field / GIS' : 'Workshop';
+        const typeCls = site.type === 'workshop' ? ' workshop' : '';
+        return `
+          <button type="button" class="site-item" data-site-id="${site.id}" data-site-type="${site.type}" onclick="focusSite('${site.id}')">
+            <div class="site-header">
+              <span class="site-name">${site.name}, ${site.country}</span>
+              <span class="site-type${typeCls}">${typeLabel}</span>
+            </div>
+            <span class="site-desc">${site.summary}</span>
+          </button>
+        `;
+      }).join('');
+    }
+    function initFootprintMap() {
+      const mapEl = document.getElementById('footprint-map');
+      if (!mapEl || typeof L === 'undefined' || leafletMap) return;
+      leafletMap = L.map('footprint-map', {
+        center: [12.5, 102.0],
+        zoom: 4,
+        minZoom: 3,
+        maxZoom: 7,
+        scrollWheelZoom: false
+      });
+      leafletMap.attributionControl.addAttribution('Boundaries: Natural Earth (public domain)');
+      // Plot sites immediately so markers are interactive even before basemap resolves
+      FOOTPRINT_SITES.forEach(function(site) {
+        const isOp = site.type === 'operation';
+        const marker = L.circleMarker([site.lat, site.lng], {
+          radius: isOp ? 7 : 6,
+          color: PALETTE.onPrimary,
+          weight: 2,
+          fillColor: isOp ? PALETTE.primary : PALETTE.tertiary,
+          fillOpacity: 0.95
+        }).bindPopup(`<strong>${site.name}, ${site.country}</strong><br>${site.summary}`);
+        marker.on('click', function() {
+          highlightSiteCard(site.id);
+        });
+        marker.addTo(leafletMap);
+        siteMarkers[site.id] = marker;
+      });
+      setTimeout(function() {
+        if (leafletMap) leafletMap.invalidateSize();
+      }, 60);
+      // Load vector country polygons (Natural Earth 50m) - no raster tiles
+      if (typeof topojson !== 'undefined') {
+        fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')
+          .then(function(r) {
+            if (!r.ok) throw new Error('Map geometry fetch failed');
+            return r.json();
+          })
+          .then(function(topo) {
+            const geo = topojson.feature(topo, topo.objects.countries);
+            const vectorLayer = L.geoJSON(geo, {
+              style: function(feature) {
+                const n = feature && feature.properties ? feature.properties.name : '';
+                const focusCountries = ['Myanmar', 'Thailand', 'Philippines', 'Indonesia'];
+                const isFocus = focusCountries.indexOf(n) !== -1;
+                return {
+                  fillColor: isFocus ? PALETTE.landFill : PALETTE.outlineVariant,
+                  fillOpacity: isFocus ? 0.95 : 0.45,
+                  color: PALETTE.landStroke,
+                  weight: isFocus ? 1 : 0.6
+                };
+              }
+            });
+            vectorLayer.addTo(leafletMap);
+            vectorLayer.bringToBack();
+            leafletMap.invalidateSize();
+          })
+          .catch(function() {
+            // Markers & paper-grid coordinate plane remain cleanly usable if offline
+            leafletMap.invalidateSize();
+          });
+      }
+    }
+    function highlightSiteCard(siteId) {
+      document.querySelectorAll('#site-list-panel .site-item').forEach(function(el) {
+        if (el.getAttribute('data-site-id') === siteId) {
+          el.classList.add('is-active');
+        } else {
+          el.classList.remove('is-active');
+        }
+      });
+    }
+    function focusSite(siteId) {
+      const site = FOOTPRINT_SITES.find(function(s) { return s.id === siteId; });
+      if (!site) return;
+      highlightSiteCard(siteId);
+      if (leafletMap) {
+        leafletMap.flyTo([site.lat, site.lng], 5, { duration: 0.6 });
+        const marker = siteMarkers[siteId];
+        if (marker) marker.openPopup();
+      }
+    }
+    function filterMapSites(filterType, btn) {
+      currentMapFilter = filterType;
+      document.querySelectorAll('[data-map-filter]').forEach(function(b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      document.querySelectorAll('#site-list-panel .site-item').forEach(function(el) {
+        const t = el.getAttribute('data-site-type');
+        if (filterType === 'all' || t === filterType) {
+          el.classList.remove('is-hidden');
+        } else {
+          el.classList.add('is-hidden');
+        }
+      });
+      if (leafletMap) {
+        FOOTPRINT_SITES.forEach(function(site) {
+          const marker = siteMarkers[site.id];
+          if (!marker) return;
+          if (filterType === 'all' || site.type === filterType) {
+            if (!leafletMap.hasLayer(marker)) marker.addTo(leafletMap);
+          } else {
+            if (leafletMap.hasLayer(marker)) leafletMap.removeLayer(marker);
+          }
+        });
+      }
+    }
+    // Clipboard helpers (inline confirmation, no alert/confirm)
+    function copyValue(text, btn) {
+      const original = btn.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          showCopiedState(btn, original);
+        }).catch(function() {
+          fallbackCopy(text, btn, original);
+        });
+      } else {
+        fallbackCopy(text, btn, original);
+      }
+    }
+    function fallbackCopy(text, btn, original) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showCopiedState(btn, original);
+    }
+    function showCopiedState(btn, original) {
+      btn.textContent = 'Copied';
+      btn.classList.add('copied');
+      setTimeout(function() {
+        btn.textContent = original;
+        btn.classList.remove('copied');
+      }, 1800);
+    }
+    function copyAllContact(btn) {
+      const block = `Pyae Phyo Kyaw \u2014 Program Officer, GIS & RS Consultant\nEmail: ppkyawgeo@gmail.com\nTel: (+66) 0930591513\nLinkedIn: www.linkedin.com/in/pyaephyokyaw`;
+      copyValue(block, btn);
+      const status = document.getElementById('hero-copy-status');
+      if (status) {
+        status.textContent = 'Contact summary copied to clipboard.';
+        setTimeout(function() {
+          status.textContent = '';
+        }, 2400);
+      }
+    }
+    function printDossier() {
+      window.print();
+    }
+    window.addEventListener('hashchange', function() {
+      showPage(getHashPage(), false);
+    });
+    window.addEventListener('popstate', function() {
+      showPage(getHashPage(), false);
+    });
+    document.addEventListener('DOMContentLoaded', function() {
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+      }
+      renderCareerTimelineSVG();
+      renderExperienceLedger();
+      renderSiteList();
+      document.querySelectorAll('a[data-page-link]').forEach(function(link) {
+        link.addEventListener('click', function(e) {
+          handlePageLinkClick(e, link.getAttribute('data-page-link'));
+        });
+      });
+      showPage(getHashPage(), false);
+    });
+  </script>
+</body>
+</html>
